@@ -1,15 +1,19 @@
 const express = require("express")
 const cors = require("cors")
+const jwt = require("jsonwebtoken")
+const bcryptjs = require("bcryptjs")
+require('dotenv').config()
 const Book = require("./models/books.model")
 const User = require("./models/user.model")
 const connectDB = require("./db/db.connect")
 
 const app = express()
-
 connectDB()
 
 app.use(express())
 app.use(cors())
+
+const JWT_SECRET = process.env.JWT_SECRET
 
 
 //checking api
@@ -19,6 +23,26 @@ app.get('/', (req, res) => {
 
 //middleware
 
+const verifyJWT = (req, res, next) => {
+    const authHeader = req.headers['authorization']
+    if(!authHeader){
+        return res.status(400).json({message: "No token provided"})
+    }
+
+    const token = authHeader.split(' ')[1]
+    if(!token){
+        return res.status(400).json({message: "Malware token"})
+    }
+
+    try{
+        const decodedToken = jwt.verify(token, JWT_SECRET)
+        req.user = decodedToken
+        next()
+
+    }catch(error){
+        return res.status(500).json({message: "Invalid token"})
+    }
+}
 
 //post a book
 
